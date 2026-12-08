@@ -11,7 +11,7 @@ Build a data processing pipeline in **Apache Spark (PySpark)** on the public
 
 1. an integrated, cleaned dataset organised in **medallion layers** (bronze → silver → gold),
 2. a full **exploratory data analysis** of sales,
-3. a **time-series sales forecast** (seasonal naive baseline, Holt–Winters ETS, LSTM in PyTorch on GPU, optional Spark MLlib GBT),
+3. a **time-series sales forecast** (seasonal naive baseline, Holt–Winters ETS, and a comparison of **LSTM** (PyTorch, GPU) vs **LightGBM**; optional Spark MLlib GBT),
 4. a **performance and cost evaluation** of the cloud run, with the final run on **Databricks + AWS (S3)**.
 
 ## Spark first
