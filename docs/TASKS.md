@@ -7,6 +7,46 @@ Legend: `[x]` done, `[ ]` to do. **DoD** = definition of done.
 
 ---
 
+## Dependencies and parallel work
+
+The only hard link between the data pipeline and forecasting is the **daily sales series**.
+Its schema is fixed up front (contract below), so both streams can start now and meet at `gold/sales_daily`.
+
+```
+Stream A — pipeline:     T1 bronze ──► T2 silver ──► T3 gold ──┐
+                                          │                    ├──► T5.10 rerun on final gold
+                                          └──► T4 EDA ──► D3/D4 ┘
+Stream B — forecasting:  T5.0 provisional series ──► T5.1–T5.9 (metrics, baseline, ETS, LSTM, GBT, MLflow)
+Anytime:                 T0.4–T0.6, T6.1, T6.2, T7.1
+Later:                   T6.3–T6.5 (need A + B notebooks) ──► T7.2–T7.5 ──► T8
+```
+
+**Contract: `gold/sales_daily`** (one row per calendar day, no gaps, days without sales = 0)
+
+| column | type | meaning |
+|---|---|---|
+| `date` | date | purchase date (UTC) |
+| `revenue` | double | sum of `price` of items in counted orders |
+| `orders` | long | number of distinct counted orders |
+| `items` | long | number of order items |
+
+Changing the contract requires agreement of both streams.
+
+| Can start now (independent) | Depends on |
+|---|---|
+| **T5.0–T5.9 forecasting** — on the provisional series; split length and granularity are parameters, so D3/D4 do not block | nothing (only T5.10 waits for T3.1) |
+| **T1 bronze** → T2 → T3 (sequential inside the stream) | nothing |
+| **T4.1, T4.4, T4.5, T4.7 EDA** — single-table questions (statuses, delivery times, seasonality, payments) on bronze/raw | T1.1 (or raw CSVs) |
+| T4.2, T4.3, T4.6 EDA — need joined data | T2.6 |
+| T0.5 licence, T0.6 conventions, T6.1 Databricks workspace, T6.2 Volume upload, T7.1 AWS budgets | nothing |
+| T6.3–T6.5 Databricks run | pipeline and forecast notebooks |
+| T7.2–T7.5 AWS | T6.5 |
+| T8 report | everything above |
+
+Suggested split for two people: **stream A (pipeline + EDA)** and **stream B (forecasting, incl. LSTM on the local GPU)**.
+
+---
+
 ## Phase 0 — Project setup
 
 - [x] **T0.1 Project structure** (`sources/`, `resources/`, `notebooks/`, `docs/`), `.gitignore` for data, `requirements.txt`, README.
@@ -60,6 +100,9 @@ Computation in Spark, plotting with Matplotlib/Seaborn on aggregated results.
 
 ## Phase 5 — Forecasting (`06_forecast.ipynb`)
 
+- [ ] **T5.0 Provisional daily series** — build a series matching the `gold/sales_daily` contract directly from raw `orders` + `order_items` in Spark
+  (purchase date, exclude `canceled`/`unavailable`, fill missing days with 0); write to `gold/sales_daily_provisional`.
+  Unblocks all forecasting work until T3.1 is done. Loader in `sources/azdz/series.py` takes the path as a parameter.
 - [ ] **T5.1 Chronological split** — train = earlier period, test = last 8 weeks (confirm after EDA). No random split.
 - [ ] **T5.2 Metrics in `sources/azdz/metrics.py`** — MAE, RMSE, **sMAPE** (MAPE is undefined on zero-sales days).
 - [ ] **T5.3 Baseline** — seasonal naive (weekly season, `m=7` for daily data).
@@ -71,6 +114,7 @@ Computation in Spark, plotting with Matplotlib/Seaborn on aggregated results.
 - [ ] **T5.7 (optional) GBT in Spark MLlib** — features: lags 1/7/28, rolling means, day of week, month; same split and metrics.
 - [ ] **T5.8 Results table and plots** — all models vs baseline; note the limitation of ~2 yearly cycles.
 - [ ] **T5.9 Experiment tracking** — MLflow (local `mlruns/`, later Databricks).
+- [ ] **T5.10 Rerun on final gold** — switch from `sales_daily_provisional` to `gold/sales_daily` (T3.1) with decisions D1–D5 applied; report final metrics.
 
 ## Phase 6 — Databricks (Free Edition)
 
@@ -78,7 +122,7 @@ Computation in Spark, plotting with Matplotlib/Seaborn on aggregated results.
 - [ ] **T6.2** Upload raw CSVs to a Unity Catalog Volume (notebook internet access is limited to trusted domains — Kaggle may be blocked).
 - [ ] **T6.3** Run notebooks with `AZDZ_DATA_ROOT=/Volumes/...`; bronze/silver/gold as **Delta tables**.
 - [ ] **T6.4** MLflow experiments in Databricks.
-- [ ] **T6.5** Databricks Job running the pipeline end to end (bronze → gold → forecast).
+- [ ] **T6.5** Databricks Job running the pipeline end to end (bronze → gold → baseline/ETS/GBT forecast; LSTM stays local, see D7).
 - [ ] **T6.6** Watch the daily usage limit of Free Edition.
 
 ## Phase 7 — AWS final run and costs
@@ -109,4 +153,5 @@ Computation in Spark, plotting with Matplotlib/Seaborn on aggregated results.
 | D4 | Test window length (default 8 weeks) | T4.8 |
 | D5 | Usable date range of the series | T3.4 |
 | D6 | Parquet locally vs Delta (`delta-spark`) locally | T1.1 |
-| D7 | Where the LSTM is trained in the cloud stage (Databricks Free Edition is serverless/CPU-only) | T5.6 / T6 |
+| D7 | ~~Where the LSTM is trained~~ **Decided:** locally on GPU. The cloud Job (T6.5) runs pipeline + baseline/ETS/GBT; LSTM results come from local runs (logged to MLflow). | — |
+| D8 | ~~Java version~~ **Decided:** Java 25 works for now; switch to Java 21 if Spark issues appear. | — |
