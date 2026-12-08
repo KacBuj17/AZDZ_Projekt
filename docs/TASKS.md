@@ -1,0 +1,112 @@
+# Project plan and tasks
+
+Based on [opracowanie_teoretyczne.pdf](opracowanie_teoretyczne.pdf). Each task = one branch + PR.
+Owners are to be assigned. Data processing uses **PySpark**; Pandas only on aggregated results.
+
+Legend: `[x]` done, `[ ]` to do. **DoD** = definition of done.
+
+---
+
+## Phase 0 — Project setup
+
+- [x] **T0.1 Project structure** (`sources/`, `resources/`, `notebooks/`, `docs/`), `.gitignore` for data, `requirements.txt`, README.
+- [x] **T0.2 Data download notebook** `00_download_data.ipynb` — Kaggle → `resources/data/raw/olist/`.
+- [x] **T0.3 Environment check notebook** `01_environment_check.ipynb` — Python, packages, Java, Hadoop, paths, Spark, row counts, Parquet write.
+- [ ] **T0.4 Local environment for both team members** — `.venv`, `requirements.txt` + `requirements-torch.txt` (CUDA), Java 17/21, `HADOOP_HOME` on Windows (or WSL2/Colab).
+  DoD: `01_environment_check` passes for everyone.
+- [ ] **T0.5 Confirm dataset licence** (CC BY-NC-SA 4.0) on Kaggle and note the citation for the report.
+- [ ] **T0.6 Repo conventions** — branch naming, PR review, clear notebook outputs before commit (e.g. `nbstripout`).
+
+## Phase 1 — Bronze layer (raw → Parquet/Delta)
+
+- [ ] **T1.1 `02_bronze.ipynb`** — read 9 CSVs with Spark using **explicit schemas** (no `inferSchema`),
+  correct CSV options (`multiLine`, `escape` for reviews), add `_ingested_at`, `_source_file`; write to `bronze/<table>` as Parquet (Delta on Databricks).
+- [ ] **T1.2 Schemas in `sources/azdz/schemas.py`** — `StructType` per table.
+- [ ] **T1.3 Data quality report (bronze)** — per table: row count, null ratio per column, duplicate keys.
+  DoD: metrics table saved and described.
+
+## Phase 2 — Silver layer (cleaning, deduplication, joins)
+
+- [ ] **T2.1 Cleaning** — cast timestamps, trim/normalise strings, translate category names (PT → EN), fix product column typos (`lenght`).
+- [ ] **T2.2 Deduplication** — `order_reviews` (duplicate `review_id`), `geolocation` (many points per zip prefix → one centroid per prefix).
+- [ ] **T2.3 Customer identity** — use `customer_unique_id` as the real customer (`customer_id` changes per order).
+- [ ] **T2.4 Joins without row inflation** — aggregate `order_items` and `order_payments` to order level *before* joining;
+  log row counts before/after every join.
+  DoD: revenue from the joined table equals the sum from `order_items`.
+- [ ] **T2.5 Sales definition** — decide and document: purchase date vs delivery date, handling of `canceled` / `unavailable` / undelivered orders,
+  revenue = `price` vs `price + freight_value`.
+- [ ] **T2.6 `03_silver.ipynb`** — writes `silver/orders_enriched`, `silver/order_items_enriched`, `silver/customers`, `silver/products`, `silver/sellers`.
+
+## Phase 3 — Gold layer (aggregates)
+
+- [ ] **T3.1 Daily sales** — `gold/sales_daily`: date, revenue, order count, items, avg basket; **fill days without sales with 0** (full calendar).
+- [ ] **T3.2 Weekly sales** — `gold/sales_weekly`.
+- [ ] **T3.3 Dimension aggregates for EDA** — sales by category, state, seller, payment type, order status.
+- [ ] **T3.4 Trim the series** — check sparse start (2016) and incomplete end (late 2018); define the usable range.
+- [ ] **T3.5 `04_gold.ipynb`**.
+
+## Phase 4 — Exploratory data analysis (`05_eda.ipynb`)
+
+Computation in Spark, plotting with Matplotlib/Seaborn on aggregated results.
+
+- [ ] **T4.1** Order status distribution.
+- [ ] **T4.2** Product category distribution (top N by revenue and by count).
+- [ ] **T4.3** Basket value distribution (items per order, order value).
+- [ ] **T4.4** Delivery time: actual vs estimated, late delivery share, relation to review score.
+- [ ] **T4.5** Seasonality: monthly trend, day of week, holidays / Black Friday (Nov 2017).
+- [ ] **T4.6** Geography: sales by state/city (customer and seller).
+- [ ] **T4.7** Payments: types, instalments.
+- [ ] **T4.8** Conclusions for modelling: daily vs weekly granularity, test window length (default **last 8 weeks**), outliers.
+
+## Phase 5 — Forecasting (`06_forecast.ipynb`)
+
+- [ ] **T5.1 Chronological split** — train = earlier period, test = last 8 weeks (confirm after EDA). No random split.
+- [ ] **T5.2 Metrics in `sources/azdz/metrics.py`** — MAE, RMSE, **sMAPE** (MAPE is undefined on zero-sales days).
+- [ ] **T5.3 Baseline** — seasonal naive (weekly season, `m=7` for daily data).
+- [ ] **T5.4 Holt–Winters (ETS)** — `statsmodels` `ExponentialSmoothing`; compare additive/multiplicative and damped trend.
+- [ ] **T5.5 Rolling-origin (walk-forward) validation** — several forecast origins, average metrics.
+- [ ] **T5.6 LSTM in PyTorch (GPU)** — sliding windows over the gold daily/weekly series (+ calendar features), scaling fitted on train only,
+  early stopping on a validation block taken from the end of train; same split, metrics and walk-forward as other models.
+  Note: ~2 years of data is short for an LSTM — compare honestly against ETS and the baseline. Code in `sources/azdz/models/lstm.py`.
+- [ ] **T5.7 (optional) GBT in Spark MLlib** — features: lags 1/7/28, rolling means, day of week, month; same split and metrics.
+- [ ] **T5.8 Results table and plots** — all models vs baseline; note the limitation of ~2 yearly cycles.
+- [ ] **T5.9 Experiment tracking** — MLflow (local `mlruns/`, later Databricks).
+
+## Phase 6 — Databricks (Free Edition)
+
+- [ ] **T6.1** Workspace setup, Git folder linked to this repo.
+- [ ] **T6.2** Upload raw CSVs to a Unity Catalog Volume (notebook internet access is limited to trusted domains — Kaggle may be blocked).
+- [ ] **T6.3** Run notebooks with `AZDZ_DATA_ROOT=/Volumes/...`; bronze/silver/gold as **Delta tables**.
+- [ ] **T6.4** MLflow experiments in Databricks.
+- [ ] **T6.5** Databricks Job running the pipeline end to end (bronze → gold → forecast).
+- [ ] **T6.6** Watch the daily usage limit of Free Edition.
+
+## Phase 7 — AWS final run and costs
+
+- [ ] **T7.1** Check AWS free tier; set **AWS Budgets with alerts before starting anything**.
+- [ ] **T7.2** S3 bucket, upload raw data; IAM access for Databricks.
+- [ ] **T7.3** Single, planned final run of the Job on AWS; **terminate clusters right after**.
+- [ ] **T7.4** Measure: pipeline duration per stage, DBUs / hourly cluster cost, cost of a single run.
+- [ ] **T7.5** Clean up resources (cluster, bucket if no longer needed).
+
+## Phase 8 — Report
+
+- [ ] **T8.1** Data quality metrics (completeness, duplicates, row counts per join).
+- [ ] **T8.2** EDA findings with plots.
+- [ ] **T8.3** Forecast results vs baseline, limitations.
+- [ ] **T8.4** Performance and cost evaluation (local vs Databricks vs AWS).
+- [ ] **T8.5** Final architecture diagram and conclusions.
+
+---
+
+## Open decisions
+
+| # | Question | Decide in |
+|---|---|---|
+| D1 | Sales by purchase date or delivery date | T2.5 |
+| D2 | Which order statuses count as sales | T2.5 |
+| D3 | Daily or weekly granularity for the forecast | T4.8 |
+| D4 | Test window length (default 8 weeks) | T4.8 |
+| D5 | Usable date range of the series | T3.4 |
+| D6 | Parquet locally vs Delta (`delta-spark`) locally | T1.1 |
+| D7 | Where the LSTM is trained in the cloud stage (Databricks Free Edition is serverless/CPU-only) | T5.6 / T6 |

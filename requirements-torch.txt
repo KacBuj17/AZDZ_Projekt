@@ -1,0 +1,4 @@
+# PyTorch with CUDA (LSTM forecasting). Installed separately because it needs the CUDA wheel index.
+# cu130 requires an NVIDIA driver supporting CUDA >= 13.0 (check with `nvidia-smi`); otherwise use cu128.
+--index-url https://download.pytorch.org/whl/cu130
+torch
