@@ -98,26 +98,31 @@ Computation in Spark, plotting with Matplotlib/Seaborn on aggregated results.
 - [ ] **T4.7** Payments: types, instalments.
 - [ ] **T4.8** Conclusions for modelling: daily vs weekly granularity, test window length (default **last 8 weeks**), outliers.
 
-## Phase 5 — Forecasting (`06_forecast.ipynb`)
+## Phase 5 — Forecasting (`06a_sales_series.ipynb`, `06b_forecast.ipynb`)
 
-- [ ] **T5.0 Provisional daily series** — build a series matching the `gold/sales_daily` contract directly from raw `orders` + `order_items` in Spark
+Implemented in `sources/azdz/` (`series`, `features`, `metrics`, `validation`, `models/`), tested in `tests/`.
+Walk-forward setup: 3 folds × 56 days, expanding window, last fold = hold-out of the final 8 weeks.
+
+- [x] **T5.0 Provisional daily series** — build a series matching the `gold/sales_daily` contract directly from raw `orders` + `order_items` in Spark
   (purchase date, exclude `canceled`/`unavailable`, fill missing days with 0); write to `gold/sales_daily_provisional`.
   Unblocks all forecasting work until T3.1 is done. Loader in `sources/azdz/series.py` takes the path as a parameter.
-- [ ] **T5.1 Chronological split** — train = earlier period, test = last 8 weeks (confirm after EDA). No random split.
-- [ ] **T5.2 Metrics in `sources/azdz/metrics.py`** — MAE, RMSE, **sMAPE** (MAPE is undefined on zero-sales days).
-- [ ] **T5.3 Baseline** — seasonal naive (weekly season, `m=7` for daily data).
-- [ ] **T5.4 Holt–Winters (ETS)** — `statsmodels` `ExponentialSmoothing`; compare additive/multiplicative and damped trend.
-- [ ] **T5.5 Rolling-origin (walk-forward) validation** — several forecast origins, average metrics.
-- [ ] **T5.6 LSTM in PyTorch (GPU)** — sliding windows over the gold daily/weekly series (+ calendar features), scaling fitted on train only,
+  Provisional range **2017-01-05 – 2018-08-19** (592 days, no zero days): 2016 is nearly empty, sales collapse from 2018-08-20 (snapshot end).
+- [x] **T5.1 Chronological split** — train = earlier period, test = last 8 weeks (confirm after EDA). No random split.
+- [x] **T5.2 Metrics in `sources/azdz/metrics.py`** — MAE, RMSE, **sMAPE** (MAPE is undefined on zero-sales days).
+- [x] **T5.3 Baseline** — seasonal naive (weekly season, `m=7` for daily data).
+- [x] **T5.4 Holt–Winters (ETS)** — `statsmodels` `ExponentialSmoothing`; compare additive/multiplicative and damped trend.
+- [x] **T5.5 Rolling-origin (walk-forward) validation** — several forecast origins, average metrics.
+- [x] **T5.6 LSTM in PyTorch (GPU)** — sliding windows over the gold daily/weekly series (+ calendar features), scaling fitted on train only,
   early stopping on a validation block taken from the end of train; same split, metrics and walk-forward as other models.
   Note: ~2 years of data is short for an LSTM — compare honestly against ETS and the baseline. Code in `sources/azdz/models/lstm.py`.
-- [ ] **T5.7 LightGBM** — gradient boosting on tabular features: lags 1/7/14/28, rolling means/std (7/28), day of week, month, holidays;
+  Inputs are normalised by each window's own mean level (a global scaler made the recursive forecast collapse to the training mean).
+- [x] **T5.7 LightGBM** — gradient boosting on tabular features: lags 1/7/14/28, rolling means/std (7/28), day of week, month, holidays;
   features built in Spark from the series, model trained with `lightgbm`. Recursive multi-step forecast over the test window;
   same split, metrics and walk-forward as LSTM. Code in `sources/azdz/models/lightgbm_model.py`.
-- [ ] **T5.8 (optional) GBT in Spark MLlib** — same features as LightGBM, to show a fully distributed variant; same split and metrics.
-- [ ] **T5.9 Results table and plots** — all models vs baseline, with a dedicated **LSTM vs LightGBM** comparison
+- [x] **T5.8 (optional) GBT in Spark MLlib** — same features as LightGBM, to show a fully distributed variant; same split and metrics.
+- [x] **T5.9 Results table and plots** — all models vs baseline, with a dedicated **LSTM vs LightGBM** comparison
   (accuracy: MAE/RMSE/sMAPE per walk-forward fold, training time, sensitivity to the short history); note the limitation of ~2 yearly cycles.
-- [ ] **T5.10 Experiment tracking** — MLflow (local `mlruns/`, later Databricks).
+- [x] **T5.10 Experiment tracking** — MLflow (local `mlruns/`, later Databricks).
 - [ ] **T5.11 Rerun on final gold** — switch from `sales_daily_provisional` to `gold/sales_daily` (T3.1) with decisions D1–D5 applied; report final metrics.
 
 ## Phase 6 — Databricks (Free Edition)

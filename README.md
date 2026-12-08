@@ -34,8 +34,14 @@ results (plots, `statsmodels` models) and PyTorch only for the LSTM model traine
 ├── sources/            # shared Python code imported by notebooks
 │   └── azdz/
 │       ├── config.py   # paths (data root, layers, table files); override with AZDZ_DATA_ROOT
-│       ├── ingest.py   # Kaggle download into the raw layer
-│       └── spark.py    # SparkSession factory (local[*] or the existing Databricks session)
+│       ├── ingest.py   # Kaggle download into the raw layer, raw CSV reader
+│       ├── spark.py    # SparkSession factory (local[*] or the existing Databricks session)
+│       ├── series.py   # daily sales series (gold/sales_daily contract)
+│       ├── features.py # lag/rolling/calendar features (Spark + pandas, kept identical)
+│       ├── metrics.py  # MAE, RMSE, sMAPE
+│       ├── validation.py # chronological split, walk-forward folds
+│       ├── tracking.py # MLflow setup
+│       └── models/     # seasonal naive, ETS, LightGBM, Spark GBT, LSTM (PyTorch)
 ├── resources/
 │   ├── config/         # configuration files
 │   └── data/           # NOT committed — created by notebooks
@@ -45,7 +51,10 @@ results (plots, `statsmodels` models) and PyTorch only for the LSTM model traine
 │       └── gold/       # daily/weekly sales aggregates
 ├── notebooks/          # numbered, run in order
 │   ├── 00_download_data.ipynb
-│   └── 01_environment_check.ipynb
+│   ├── 01_environment_check.ipynb
+│   ├── 06a_sales_series.ipynb  # provisional daily sales series (T5.0)
+│   └── 06b_forecast.ipynb      # model comparison with walk-forward validation (T5.1-T5.10)
+├── tests/              # pytest unit tests for sources/azdz
 ├── docs/               # theoretical design, task plan
 ├── requirements.txt         # core stack (PySpark, pandas, statsmodels, MLflow, ...)
 └── requirements-torch.txt   # PyTorch with CUDA
@@ -83,6 +92,13 @@ On Windows Spark can read files without extra setup, but **writing** (Parquet/De
 3. Restart the IDE / Jupyter kernel and re-run `01_environment_check.ipynb`.
 
 Alternatively use WSL2 or Google Colab, where no extra binaries are needed.
+
+## Tests and experiment tracking
+
+```bash
+pytest                                                   # unit tests (metrics, folds, features, models)
+mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db # browse forecasting runs at http://127.0.0.1:5000
+```
 
 ## Data location per environment
 

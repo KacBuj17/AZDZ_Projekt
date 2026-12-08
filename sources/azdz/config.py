@@ -44,3 +44,11 @@ OLIST_FILES = {
 def raw_path(table: str) -> str:
     """Path to the raw CSV of a given Olist table, e.g. ``raw_path("orders")``."""
     return f"{OLIST_RAW_DIR}/{OLIST_FILES[table]}"
+
+# MLflow: local SQLite store under <repo>/mlruns (git-ignored); on Databricks the
+# workspace tracking server is used, so leave MLFLOW_TRACKING_URI unset there.
+MLFLOW_DIR = REPO_ROOT / "mlruns"
+MLFLOW_TRACKING_URI = os.environ.get(
+    "MLFLOW_TRACKING_URI", f"sqlite:///{(MLFLOW_DIR / 'mlflow.db').as_posix()}"
+)
+MLFLOW_ARTIFACT_LOCATION = (MLFLOW_DIR / "artifacts").as_uri()
