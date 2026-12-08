@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- AZDZ project ---
+# Data is downloaded by notebooks/00_download_data.ipynb, never committed
+resources/data/**
+!resources/data/*/
+!resources/data/*/.gitkeep
+mlruns/

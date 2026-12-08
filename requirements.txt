@@ -1,0 +1,14 @@
+# Local development: Python >= 3.10, Java 17 or 21 (for PySpark)
+kagglehub
+pandas
+numpy
+pyarrow
+matplotlib
+seaborn
+statsmodels
+scikit-learn
+jupyterlab
+ipykernel
+# Spark locally (requires Java 17); on Databricks it is provided by the runtime
+pyspark
+mlflow
