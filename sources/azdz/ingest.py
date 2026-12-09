@@ -40,3 +40,13 @@ def validate_raw(dest_dir: str = config.OLIST_RAW_DIR) -> None:
     if missing:
         raise FileNotFoundError(f"Missing raw files in {dest}: {missing}")
     print(f"OK: all {len(config.OLIST_FILES)} raw files present in {dest}")
+
+
+def read_raw(spark, table: str):
+    """Read a raw Olist CSV into a Spark DataFrame (all columns as strings)."""
+    return (
+        spark.read.option("header", True)
+        .option("multiLine", True)  # review comments contain line breaks
+        .option("escape", '"')
+        .csv(config.raw_path(table))
+    )

@@ -1,6 +1,7 @@
 # Local development: Python >= 3.10, Java 17 or 21 (for PySpark)
 kagglehub
-pandas
+# PySpark 4.x does not fully support pandas 3 yet
+pandas<3
 numpy
 pyarrow
 matplotlib
@@ -8,8 +9,13 @@ seaborn
 statsmodels
 scikit-learn
 lightgbm
+holidays
+# holidays >= 0.110 needs python-dateutil 4, which conflicts with mlflow (graphene)
+python-dateutil<3
+pytest
 jupyterlab
 ipykernel
-# Spark locally (requires Java 17); on Databricks it is provided by the runtime
+ipywidgets
+# Spark locally (requires Java 17 or 21); on Databricks it is provided by the runtime
 pyspark
 mlflow
