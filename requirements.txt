@@ -15,6 +15,7 @@ python-dateutil<3
 pytest
 jupyterlab
 ipykernel
+ipywidgets
 # Spark locally (requires Java 17 or 21); on Databricks it is provided by the runtime
 pyspark
 mlflow

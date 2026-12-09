@@ -55,7 +55,7 @@ Suggested split for two people: **stream A (pipeline + EDA)** and **stream B (fo
 - [ ] **T0.4 Local environment for both team members** — `.venv`, `requirements.txt` + `requirements-torch.txt` (CUDA), Java 17/21, `HADOOP_HOME` on Windows (or WSL2/Colab).
   DoD: `01_environment_check` passes for everyone.
 - [ ] **T0.5 Confirm dataset licence** (CC BY-NC-SA 4.0) on Kaggle and note the citation for the report.
-- [ ] **T0.6 Repo conventions** — branch naming, PR review, clear notebook outputs before commit (e.g. `nbstripout`).
+- [ ] **T0.6 Repo conventions** — branch naming, PR review; notebooks are committed executed, with outputs.
 
 ## Phase 1 — Bronze layer (raw → Parquet/Delta)
 
@@ -123,6 +123,9 @@ Walk-forward setup: 3 folds × 56 days, expanding window, last fold = hold-out o
 - [x] **T5.9 Results table and plots** — all models vs baseline, with a dedicated **LSTM vs LightGBM** comparison
   (accuracy: MAE/RMSE/sMAPE per walk-forward fold, training time, sensitivity to the short history); note the limitation of ~2 yearly cycles.
 - [x] **T5.10 Experiment tracking** — MLflow (local `mlruns/`, later Databricks).
+- [x] **T5.10a Improvements** — retail-event calendar, level-relative LightGBM, LightGBM ensemble, direct multi-horizon
+  model over ~70 category series (panel built in Spark), weekly sMAPE. Tried and rejected: Optuna tuning, removing the
+  strike period, recursive multi-series model. Results and lessons: [FORECASTING.md](FORECASTING.md).
 - [ ] **T5.11 Rerun on final gold** — switch from `sales_daily_provisional` to `gold/sales_daily` (T3.1) with decisions D1–D5 applied; report final metrics.
 
 ## Phase 6 — Databricks (Free Edition)

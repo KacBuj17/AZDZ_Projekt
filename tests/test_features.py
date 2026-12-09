@@ -45,3 +45,23 @@ def test_next_day_features_equal_full_frame():
     assert row.index[0] == y.index[-1]
     pd.testing.assert_frame_equal(row.astype(float), expected.astype(float), check_freq=False)
     assert len(history.iloc[-MAX_LAG:]) == MAX_LAG
+
+
+def test_event_dates():
+    from azdz.features import event_dates
+
+    ev = event_dates([2018])
+    assert dt.date(2018, 5, 13) in ev["is_mothers_day_window"]      # 2nd Sunday of May 2018
+    assert dt.date(2018, 2, 13) in ev["is_carnival"]                # Carnival Tuesday 2018
+    assert dt.date(2018, 11, 26) in ev["is_black_friday_week"]      # Cyber Monday
+    assert len(ev["is_black_friday_week"]) == 8
+
+
+def test_relative_roundtrip():
+    from azdz.features import from_relative, relative_target, to_relative
+
+    feats = make_features_pd(_series()).dropna()
+    rel = to_relative(feats)
+    assert "log_level" in rel and "roll_mean_28" not in rel
+    back = from_relative(relative_target(feats["y"], feats), feats)
+    np.testing.assert_allclose(back, feats["y"].to_numpy(), rtol=1e-9)

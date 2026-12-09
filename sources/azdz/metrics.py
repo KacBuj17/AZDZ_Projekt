@@ -27,3 +27,8 @@ def smape(y_true, y_pred) -> float:
 
 def evaluate(y_true, y_pred) -> dict:
     return {"mae": mae(y_true, y_pred), "rmse": rmse(y_true, y_pred), "smape": smape(y_true, y_pred)}
+
+
+def smape_weekly(y_true, y_pred) -> float:
+    """sMAPE of weekly totals (both inputs: pd.Series indexed by date)."""
+    return smape(y_true.resample("W").sum(), y_pred.reindex(y_true.index).resample("W").sum())

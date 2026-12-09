@@ -3,7 +3,7 @@
 Input for day ``t``:
 - sequence of the last ``window`` days: log1p(sales) relative to the window's own mean level,
   plus day of week (sin/cos),
-- calendar features of day ``t`` itself (day of week, month, holiday, Black Friday),
+- calendar features of day ``t`` itself (day of week, month, holidays and retail events),
   concatenated to the last LSTM hidden state before the output head.
 The target is log1p(sales_t) relative to the same window level.
 
@@ -24,15 +24,16 @@ import pandas as pd
 import torch
 from torch import nn
 
-from azdz.features import calendar_features
+from azdz.features import EVENT_COLS, calendar_features
 
 
 def _calendar_matrix(dates: pd.DatetimeIndex) -> np.ndarray:
     cal = calendar_features(dates)
     dow = 2 * np.pi * cal["dow"] / 7
     month = 2 * np.pi * (cal["month"] - 1) / 12
+    # first two columns (day of week) are also used in the input sequence
     return np.column_stack(
-        [np.sin(dow), np.cos(dow), np.sin(month), np.cos(month), cal["is_holiday"], cal["is_black_friday"]]
+        [np.sin(dow), np.cos(dow), np.sin(month), np.cos(month)] + [cal[c] for c in EVENT_COLS]
     ).astype(np.float32)
 
 

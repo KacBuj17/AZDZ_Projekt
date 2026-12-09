@@ -41,7 +41,7 @@ results (plots, `statsmodels` models) and PyTorch only for the LSTM model traine
 │       ├── metrics.py  # MAE, RMSE, sMAPE
 │       ├── validation.py # chronological split, walk-forward folds
 │       ├── tracking.py # MLflow setup
-│       └── models/     # seasonal naive, ETS, LightGBM, Spark GBT, LSTM (PyTorch)
+│       └── models/     # seasonal naive, ETS, LightGBM (recursive + direct multi-series), Spark GBT, LSTM
 ├── resources/
 │   ├── config/         # configuration files
 │   └── data/           # NOT committed — created by notebooks
@@ -52,10 +52,10 @@ results (plots, `statsmodels` models) and PyTorch only for the LSTM model traine
 ├── notebooks/          # numbered, run in order
 │   ├── 00_download_data.ipynb
 │   ├── 01_environment_check.ipynb
-│   ├── 06a_sales_series.ipynb  # provisional daily sales series (T5.0)
+│   ├── 06a_sales_series.ipynb  # provisional daily sales series, total and per category (T5.0)
 │   └── 06b_forecast.ipynb      # model comparison with walk-forward validation (T5.1-T5.10)
 ├── tests/              # pytest unit tests for sources/azdz
-├── docs/               # theoretical design, task plan
+├── docs/               # theoretical design, task plan, forecasting experiment log
 ├── requirements.txt         # core stack (PySpark, pandas, statsmodels, MLflow, ...)
 └── requirements-torch.txt   # PyTorch with CUDA
 ```
@@ -114,7 +114,7 @@ Paths are never hard-coded in notebooks — they come from `azdz.config`, contro
 
 - All code, comments and notebook text are in **English**.
 - Notebooks are numbered by pipeline order; reusable logic goes to `sources/azdz/`.
-- Clear notebook outputs before committing; never commit data.
+- Commit notebooks **executed, with outputs** (results, tables, plots); never commit data.
 - Train/test split for forecasting is **chronological** (no random split).
 
 ## Dataset licence
